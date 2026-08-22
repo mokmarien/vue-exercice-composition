@@ -1,9 +1,93 @@
 <script setup>
+import { ref, computed } from 'vue'
 
+const cart_products = ref([
+  {"id": 1, "name": "Produit A", "description": "Super <b>produit</b>", "unit_price": 0, "quantity": 10},
+  {"id": 2, "name": "Produit B", "description": "Genial <b>produit</b>", "unit_price": 0, "quantity": 14},
+  {"id": 3, "name": "Produit C", "description": "<u>incroyable</u>", "unit_price": 5000.5, "quantity": 1}
+])
+
+const parsePrice = (price_to_parse) => {
+  return parseFloat(price_to_parse).toFixed(2);
+}
+
+const productsTotal = computed(() => {
+  let data = {};
+  cart_products.value.forEach((product) => {
+    data[product.id] = product.unit_price * product.quantity;
+  })
+  return data;
+})
+
+const totalExclTaxes = computed(() => {
+  let total = 0;
+  Object.values(productsTotal.value).forEach((product_total) => {
+    total += parseFloat(product_total);
+  })
+  return parsePrice(total);
+})
+
+const totalTaxes = computed(() => {
+  return parsePrice(parseInt(totalExclTaxes.value)*20/100);
+})
+
+const totalInclTaxes = computed(() => {
+  return parsePrice(parseInt(totalExclTaxes.value) + parseInt(totalTaxes.value));
+})
+
+const isCartSup100 = computed(() => {
+  return totalInclTaxes.value >= 100;
+})
+
+const lackForShippingCosts = computed(() => {
+  return !isCartSup100.value ? 100 - totalInclTaxes.value : 0;
+})
 </script>
 
 <template>
-  test
+  <div>
+    <h1 class="text-xl p-4 text-center uppercase mb-4 bg-indigo-300 text-indigo-800">Panier</h1>
+    <div v-if="!isCartSup100">
+      <p class="text-sm bg-indigo-400">Plus que {{ lackForShippingCosts }} € pour avoir les frais de port offert</p>
+    </div>
+    <table class="table-auto mx-auto">
+      <thead>
+        <tr class="bg-indigo-300 text-indigo-700">
+          <th class="p-2">Nom</th>
+          <th class="p-2">Description</th>
+          <th class="p-2">Prix U.</th>
+          <th class="p-2">Quantité</th>
+          <th class="p-2">Prix total</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr v-for="product in cart_products" :key="product.id" class="bg-indigo-200 text-center">
+          <td class="p-3 m-3">{{ product.name }}</td>
+          <td class="p-3 m-3" v-html="product.description"></td>
+          <td class="p-3 m-3">{{ product.unit_price}} €</td>
+          <td class="p-3 m-3">{{ product.quantity }}</td>
+          <td class="p-3 m-3">{{ productsTotal[product.id] }} €</td>
+        </tr>
+      </tbody>
+      <tfoot>
+        <tr>
+          <td colspan="3"></td>
+          <td>Total HT</td>
+          <td>{{ totalExclTaxes }} €</td>
+        </tr>
+        <tr>
+          <td colspan="3"></td>
+          <td>Total TVA</td>
+          <td>{{ totalTaxes }} €</td>
+        </tr>
+        <tr :class="{'bg-green-500': isCartSup100}">
+          <td colspan="3"></td>
+          <td>Total TTC</td>
+          <td>{{ totalInclTaxes }} €</td>
+        </tr>
+      </tfoot>
+    </table>
+  </div>
 </template>
 
 <style scoped>
