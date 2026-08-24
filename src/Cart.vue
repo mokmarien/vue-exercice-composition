@@ -45,7 +45,7 @@ const lackForShippingCosts = computed(() => {
 </script>
 
 <template>
-  <div>
+<div>
     <h1 class="text-xl p-4 text-center uppercase mb-4 bg-indigo-300 text-indigo-800">Panier</h1>
     <div v-if="!isCartSup100">
       <p class="text-sm bg-indigo-400">Plus que {{ lackForShippingCosts }} € pour avoir les frais de port offert</p>
@@ -57,17 +57,34 @@ const lackForShippingCosts = computed(() => {
           <th class="p-2">Description</th>
           <th class="p-2">Prix U.</th>
           <th class="p-2">Quantité</th>
-          <th class="p-2">Prix total</th>
-        </tr>
+           <th class="p-2">Prix total</th>
+         </tr>
       </thead>
       <tbody>
-        <tr v-for="product in cart_products" :key="product.id" class="bg-indigo-200 text-center">
-          <td class="p-3 m-3">{{ product.name }}</td>
-          <td class="p-3 m-3" v-html="product.description"></td>
-          <td class="p-3 m-3">{{ product.unit_price}} €</td>
-          <td class="p-3 m-3">{{ product.quantity }}</td>
-          <td class="p-3 m-3">{{ productsTotal[product.id] }} €</td>
-        </tr>
+
+        <CartProduct v-for="product in cart_products" 
+        :key="product.id" :product="product" 
+        :product-total="productsTotal[product.id]" 
+        bg-color="bg-blue-400" 
+        currency-symbol="€"
+        >
+          <template #name>
+            <td class="p-2 font-bold">{{ product.name }}</td>
+          </template>
+          <template #description>
+            <td class="p-2" v-html="product.description"></td>
+          </template>
+          <template #price>
+            <td class="p-2">{{ product.unit_price }} €</td>
+          </template>
+          <template #quantity>
+            <td class="p-2">{{ product.quantity }}</td>
+          </template>
+          <template #total>
+            <td class="p-2 font-bold">{{ productsTotal[product.id] }} €</td>
+          </template>
+        </CartProduct>
+
       </tbody>
       <tfoot>
         <tr>
@@ -80,7 +97,7 @@ const lackForShippingCosts = computed(() => {
           <td>Total TVA</td>
           <td>{{ totalTaxes }} €</td>
         </tr>
-        <tr :class="{'bg-green-500': isCartSup100}">
+     <tr :class="{'bg-green-500': isCartSup100}">
           <td colspan="3"></td>
           <td>Total TTC</td>
           <td>{{ totalInclTaxes }} €</td>
