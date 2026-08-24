@@ -1,5 +1,7 @@
 <script setup>
 import { ref, computed } from 'vue'
+import CartProduct from './CartProduct.vue'
+
 
 const cart_products = ref([
   {"id": 1, "name": "Produit A", "description": "Super <b>produit</b>", "unit_price": 0, "quantity": 10},
