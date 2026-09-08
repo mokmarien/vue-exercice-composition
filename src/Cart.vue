@@ -1,33 +1,36 @@
 <script setup>
-import { ref, computed, onMounted } from 'vue';
+import { ref, computed, provide, onBeforeMount, nextTick } from 'vue';
+import AddProductToCart from "@/AddProductToCart.vue";
 import CartProduct from "@/CartProduct.vue";
 
 const cartProducts = ref([
   {"id": 1, "name": "Produit A", "description": "Super <b>produit</b>", "unit_price": 20, "quantity": 1},
   {"id": 2, "name": "Produit B", "description": "Genial <b>produit</b>", "unit_price": 45, "quantity": 2},
-  {"id": 3, "name": "Produit C", "description": "<u>incroyable</u>", "unit_price": 5.5, "quantity": 3}
 ]);
 
-const cartProductsRef = ref(null);
-
-onMounted(() => {
-  cartProducts.value.forEach((cartProduct) => {
-    fetch(`/data/product${cartProduct.id}.json`)
-        .then((response) => response.json())
-        .then((product) => cartProduct.unit_price = product.unit_price);
-  })
-});
+const cartProductsRefs = ref([]);
 
 const parsePrice = (price_to_parse) => {
   return parseFloat(price_to_parse).toFixed(2);
 };
 
+const addProduct = (productToAdd) => {
+  const productIndex = cartProducts.value.findIndex(product => product.id === productToAdd.id)
+
+  if (productIndex === -1) { // ajouter le produit
+    productToAdd.quantity = 1
+    cartProducts.value.push(productToAdd);
+  } else {
+    cartProducts.value[productIndex].quantity += 1
+  }
+};
+
 const orderMax = () => {
-  if (cartProductsRef.value) {
-    cartProductsRef.value.forEach((refCartProduct) => {
+  nextTick(() => {
+    cartProductsRefs.value.forEach((refCartProduct) => {
       refCartProduct.setMaxQuantityInStock()
     });
-  }
+  });
 };
 
 const removeProduct = (product_id_to_remove) => {
@@ -65,19 +68,29 @@ const isCartSup100 = computed(() => {
 const lackForShippingCosts = computed(() => {
   return !isCartSup100.value ? 100 - totalInclTaxes.value : 0;
 });
+
+provide('addProductToCart', addProduct);
+
+onBeforeMount(() => {
+  cartProducts.value.forEach((cartProduct) => {
+    fetch(`/data/product${cartProduct.id}.json`)
+        .then((response) => response.json())
+        .then((product) => cartProduct.unit_price = product.unit_price);
+  })
+});
 </script>
 
 <template>
   <div>
-    <h1 class="text-xl p-4 text-center uppercase mb-4 bg-indigo-300 text-indigo-800">Panier</h1>
+    <h1 class="text-xl p-4 text-center uppercase mb-4 bg-sky-300 text-sky-800">Panier</h1>
     <div v-if="!isCartSup100">
-      <p class="text-lg uppercase text-indigo-400 text-center my-3 container mx-auto">
+      <p class="text-lg uppercase text-sky-400 text-center my-3 container mx-auto">
         Plus que {{ lackForShippingCosts }} € pour avoir les frais de port offert
       </p>
     </div>
     <table class="table-auto mx-auto">
       <thead>
-        <tr class="bg-indigo-300 text-indigo-700">
+        <tr class="bg-sky-300 text-sky-700">
           <th class="p-2">Nom</th>
           <th class="p-2">Description</th>
           <th class="p-2">Prix U.</th>
@@ -87,19 +100,26 @@ const lackForShippingCosts = computed(() => {
         </tr>
       </thead>
       <tbody>
-        <CartProduct v-for="product in cartProducts"
-                     :key="product.id"
-                     :product="product"
-                     :product-total="productsTotal[product.id]"
-                     v-model:product-quantity="product.quantity"
-                     @remove="removeProduct"
-                     bg-color="bg-blue-400"
-                     ref="cartProductsRef"
-        >
-          <template #name>
-            <td class="p-3 m-3"><b><u>{{ product.name }}</u></b></td>
-          </template>
-        </CartProduct>
+      <TransitionGroup name="cart-products">
+          <CartProduct v-for="product in cartProducts"
+                       :key="product.id"
+                       :product="product"
+                       :product-total="productsTotal[product.id]"
+                       v-model:product-quantity="product.quantity"
+                       @remove="removeProduct"
+                       bg-color="bg-blue-400"
+                       :ref="(el) => { if (el) cartProductsRefs.push(el) }"
+          >
+            <template #name>
+              <td class="p-3 m-3"><b><u>{{ product.name }}</u></b></td>
+            </template>
+          </CartProduct>
+      </TransitionGroup>
+        <tr>
+          <td colspan="6" class="text-right">
+            <AddProductToCart></AddProductToCart>
+          </td>
+        </tr>
       </tbody>
       <tfoot>
         <tr>
@@ -120,7 +140,7 @@ const lackForShippingCosts = computed(() => {
       <tr>
         <td colspan="3"></td>
         <td colspan="2" class="pt-3">
-          <button @click="orderMax" class="rounded bg-indigo-600 px-2 py-1 text-sm font-semibold text-white shadow-sm">Commander le maximum</button>
+          <button @click="orderMax" class="rounded bg-sky-600 px-2 py-1 text-sm font-semibold text-white shadow-sm">Commander le maximum</button>
         </td>
       </tr>
       </tfoot>
@@ -129,5 +149,14 @@ const lackForShippingCosts = computed(() => {
 </template>
 
 <style scoped>
-
+ .cart-products-enter-active, .cart-products-leave-active {
+  transition: all 0.5s;
+}
+.cart-products-enter-from, .cart-products-leave-to {
+  opacity: 0;
+  transform: translateY(30px);
+}
+.cart-products-leave-active {
+  position: absolute;
+}
 </style>

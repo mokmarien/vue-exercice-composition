@@ -1,5 +1,5 @@
 <script setup>
-import { ref, watch, onMounted } from 'vue';
+import { ref, watch } from 'vue';
 
 const props = defineProps({
   product: {
@@ -16,7 +16,7 @@ const props = defineProps({
   },
   bgColor: {
     type: String,
-    default:'bg-indigo-200'
+    default:'bg-sky-200'
   },
   currencySymbol: {
     type: String,
@@ -28,10 +28,6 @@ const emit = defineEmits(['update:productQuantity', 'remove']);
 
 const quantity = ref(null);
 
-onMounted(() => {
-  quantity.value = props.productQuantity;
-});
-
 const remove = () => {
   emit('remove', props.product.id);
 };
@@ -40,16 +36,20 @@ const setMaxQuantityInStock = () => {
   quantity.value = Math.floor(Math.random() * 100);
 };
 
+defineExpose({
+  setMaxQuantityInStock
+});
+
+watch(() => props.productQuantity, (newQuantity) => {
+  quantity.value = newQuantity;
+}, { immediate: true });
+
 watch(quantity, (newQuantity) => {
   if (newQuantity <= 0) {
     remove();
   } else {
     emit('update:productQuantity', newQuantity);
   }
-});
-
-defineExpose({
-  setMaxQuantityInStock
 });
 </script>
 
